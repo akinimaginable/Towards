@@ -13,7 +13,6 @@ import kotlinx.serialization.json.Json
 import org.etrange.towards.api.dto.ErrorResponseDto
 import org.etrange.towards.api.dto.StopTimesDto
 import org.etrange.towards.api.dto.toDomain
-import org.etrange.towards.domain.model.Coordinate
 import org.etrange.towards.domain.model.StopTimes
 import org.etrange.towards.domain.model.StopTimesRequest
 import org.etrange.towards.domain.port.TimetableProvider
@@ -70,15 +69,5 @@ class HttpTimetableProvider(
             message = error?.message ?: "The Towards API rejected the request",
             correlationId = error?.correlationId,
         )
-    }
-}
-
-private fun Coordinate.toQueryParameter(): String = buildString {
-    append(latitude)
-    append(',')
-    append(longitude)
-    level?.let {
-        append(',')
-        append(it)
     }
 }
