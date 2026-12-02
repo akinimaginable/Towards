@@ -12,6 +12,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
+import org.etrange.towards.application.ApiException
 import org.etrange.towards.application.BadRequestException
 import org.etrange.towards.application.NotFoundException
 import org.etrange.towards.application.UpstreamServiceException
@@ -33,6 +34,7 @@ import org.etrange.towards.domain.port.Geocoder
 import org.etrange.towards.domain.port.TimetableProvider
 import org.etrange.towards.domain.port.TripInformationProvider
 import org.etrange.towards.domain.port.TripPlanner
+import org.slf4j.LoggerFactory
 
 class MotisClient(
     private val client: HttpClient,
@@ -51,7 +53,7 @@ class MotisClient(
             request.maxTransfers?.let { parameter("maxTransfers", it) }
             request.pageCursor?.let { parameter("pageCursor", it) }
             request.language.takeIf { it.isNotEmpty() }?.let { parameter("language", it.joinToString(",")) }
-        }.toDomain()
+        }.mapUpstream { it.toDomain() }
 
     override suspend fun getTrip(request: TripLookupRequest): Itinerary =
         get<MotisItinerary>("/api/v6/trip") {
@@ -59,7 +61,7 @@ class MotisClient(
             parameter("joinInterlinedLegs", false)
             parameter("withScheduledSkippedStops", request.includeScheduledSkippedStops)
             request.language.takeIf { it.isNotEmpty() }?.let { parameter("language", it.joinToString(",")) }
-        }.toDomain()
+        }.mapUpstream { it.toDomain() }
             ?.onlyTrip(request.tripId)
             ?: throw NotFoundException("Trip is unavailable or uses unsupported transport modes")
 
@@ -67,7 +69,7 @@ class MotisClient(
         get<MotisItinerary>("/api/v6/refresh-itinerary") {
             parameter("itineraryId", request.itineraryId)
             request.language.takeIf { it.isNotEmpty() }?.let { parameter("language", it.joinToString(",")) }
-        }.toDomain()
+        }.mapUpstream { it.toDomain() }
             ?: throw NotFoundException("Itinerary is unavailable or uses unsupported transport modes")
 
     override suspend fun getStopTimes(request: StopTimesRequest): StopTimes {
@@ -88,7 +90,7 @@ class MotisClient(
             parameter("mode", request.transportModes.joinToString(",") { it.name })
             request.pageCursor?.let { parameter("pageCursor", it) }
             request.language.takeIf { it.isNotEmpty() }?.let { parameter("language", it.joinToString(",")) }
-        }.toDomain()
+        }.mapUpstream { it.toDomain() }
     }
 
     override suspend fun geocode(request: GeocodeRequest): List<GeocodeResult> =
@@ -99,14 +101,14 @@ class MotisClient(
             request.modes.takeIf { it.isNotEmpty() }?.let { parameter("mode", it.joinToString(",") { mode -> mode.name }) }
             request.bias?.let { parameter("place", it.toMotisParameter()) }
             parameter("numResults", request.numberOfResults)
-        }.map { it.toDomain() }.ensureUniqueIds()
+        }.mapUpstream { matches -> matches.map { it.toDomain() }.ensureUniqueIds() }
 
     override suspend fun reverseGeocode(request: ReverseGeocodeRequest): List<GeocodeResult> =
         get<List<MotisMatch>>("/api/v1/reverse-geocode") {
             parameter("place", request.coordinate.toMotisParameter())
             request.kinds.takeIf { it.isNotEmpty() }?.let { parameter("type", it.joinToString(",") { kind -> kind.name }) }
             parameter("numResults", request.numberOfResults)
-        }.map { it.toDomain() }.ensureUniqueIds()
+        }.mapUpstream { matches -> matches.map { it.toDomain() }.ensureUniqueIds() }
 
     private suspend inline fun <reified T> get(
         path: String,
@@ -128,7 +130,13 @@ class MotisClient(
         }
 
         if (response.status.isSuccess()) {
-            return response.body()
+            return try {
+                response.body()
+            } catch (cause: CancellationException) {
+                throw cause
+            } catch (cause: Exception) {
+                throw unexpectedResponse(path, cause)
+            }
         }
 
         val body = response.bodyAsText()
@@ -140,6 +148,34 @@ class MotisClient(
             HttpStatusCode.BadRequest, HttpStatusCode.UnprocessableEntity -> BadRequestException(message)
             else -> UpstreamServiceException(HttpStatusCode.BadGateway, message)
         }
+    }
+
+    /**
+     * Maps a decoded upstream response to the domain. Upstream data that breaks a domain
+     * invariant is the provider's fault, so it becomes a 502 rather than a client error.
+     */
+    private inline fun <T, R> T.mapUpstream(transform: (T) -> R): R =
+        try {
+            transform(this)
+        } catch (cause: CancellationException) {
+            throw cause
+        } catch (cause: ApiException) {
+            throw cause
+        } catch (cause: Exception) {
+            throw unexpectedResponse(path = null, cause)
+        }
+
+    private fun unexpectedResponse(path: String?, cause: Exception): UpstreamServiceException {
+        logger.warn("motis_unexpected_response path={}", path ?: "mapping", cause)
+        return UpstreamServiceException(
+            HttpStatusCode.BadGateway,
+            "The trip planning service sent an unexpected response",
+            cause,
+        )
+    }
+
+    private companion object {
+        private val logger = LoggerFactory.getLogger(MotisClient::class.java)
     }
 }
 

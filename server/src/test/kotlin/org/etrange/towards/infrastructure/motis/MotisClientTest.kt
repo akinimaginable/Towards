@@ -18,8 +18,11 @@ import org.etrange.towards.domain.model.requests.GeocodeRequest
 import org.etrange.towards.domain.model.requests.ReverseGeocodeRequest
 import org.etrange.towards.domain.model.requests.StopTimesRequest
 import org.etrange.towards.domain.model.requests.TripPlanningRequest
+import io.ktor.client.engine.mock.MockRequestHandler
+import org.etrange.towards.application.UpstreamServiceException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class MotisClientTest {
     @Test
@@ -90,6 +93,45 @@ class MotisClientTest {
         assertEquals(GeocodeRequest.DEFAULT_RESULT_COUNT.toString(), requests[1].url.parameters["numResults"])
         assertEquals(GeocodeRequest.DEFAULT_RESULT_COUNT.toString(), requests[2].url.parameters["numResults"])
         httpClient.close()
+    }
+
+    @Test
+    fun upstreamDataBreakingDomainRulesIsABadGateway() = runBlocking {
+        // A latitude out of range must not surface as the caller's 400
+        val client = motisClientResponding("""[{"id":"x","type":"STOP","name":"Nowhere","lat":123.0,"lon":4.35}]""")
+
+        val error = assertFailsWith<UpstreamServiceException> {
+            client.geocode(GeocodeRequest(text = "Nowhere"))
+        }
+
+        assertEquals(HttpStatusCode.BadGateway, error.status)
+        assertEquals("PLANNER_UNAVAILABLE", error.code)
+    }
+
+    @Test
+    fun undecodableUpstreamBodyIsABadGateway() = runBlocking {
+        val client = motisClientResponding("{\"unexpected\": true}")
+
+        val error = assertFailsWith<UpstreamServiceException> {
+            client.geocode(GeocodeRequest(text = "Central"))
+        }
+
+        assertEquals(HttpStatusCode.BadGateway, error.status)
+    }
+
+    private fun motisClientResponding(body: String): MotisClient {
+        val json = Json { ignoreUnknownKeys = true }
+        val handler: MockRequestHandler = {
+            respond(
+                content = body,
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val httpClient = HttpClient(MockEngine(handler)) {
+            install(ContentNegotiation) { json(json) }
+        }
+        return MotisClient(httpClient, MotisConfig("https://motis.test", 1_000), json)
     }
 }
 
