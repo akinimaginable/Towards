@@ -260,6 +260,11 @@ class NearbyDeparturesTest {
         assertEquals(1, result.size)
         assertEquals("stop:metro", result.single().id)
         assertEquals(listOf("29", "1"), result.single().departures.map { it.lineName })
+        // Each line remembers the stop it really leaves from, so its timetable can be fetched.
+        assertEquals(
+            listOf(listOf("stop:street"), listOf("stop:metro")),
+            result.single().departures.map { it.stopIds },
+        )
     }
 
     @Test

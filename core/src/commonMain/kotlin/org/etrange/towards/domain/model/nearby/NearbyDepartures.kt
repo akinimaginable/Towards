@@ -29,6 +29,11 @@ data class NearbyDeparture(
     val laterTimes: List<Instant> = emptyList(),
     /** The trips behind [laterTimes], in the same order. */
     val laterTrips: List<TripDeparture> = emptyList(),
+    /**
+     * The stops this line leaves from. More than the board stop's own id when same-named stops
+     * nearby were merged into it, e.g. a metro platform and a street stop.
+     */
+    val stopIds: List<String> = emptyList(),
 )
 
 /** One trip leaving a stop. */
@@ -183,6 +188,7 @@ private fun List<Pair<StopTime, Instant>>.toDeparture(
         laterTrips = later.map { (laterEvent, laterInstant) ->
             TripDeparture(laterEvent.tripId, laterInstant, laterEvent.realTime)
         },
+        stopIds = map { (event, _) -> stopKey(event) }.distinct(),
     )
 }
 

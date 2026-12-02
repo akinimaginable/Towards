@@ -148,6 +148,7 @@ data class NearbyDepartureDto(
     val time: String,
     val realTime: Boolean,
     val laterTrips: List<TripDepartureDto> = emptyList(),
+    val stopIds: List<String> = emptyList(),
 )
 
 @Serializable

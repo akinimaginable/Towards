@@ -148,6 +148,7 @@ fun NearbyDepartureDto.toDomain(): NearbyDeparture? {
         realTime = realTime,
         laterTimes = trips.map { it.time },
         laterTrips = trips,
+        stopIds = stopIds.filter { it.isNotBlank() },
     )
 }
 

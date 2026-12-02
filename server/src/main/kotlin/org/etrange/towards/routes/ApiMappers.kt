@@ -133,6 +133,7 @@ fun NearbyDeparture.toDto() = NearbyDepartureDto(
     time = time.toString(),
     realTime = realTime,
     laterTrips = laterTrips.map { it.toDto() },
+    stopIds = stopIds,
 )
 
 fun NearbyStop.toDto() = NearbyStopDto(

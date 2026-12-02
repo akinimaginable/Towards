@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -326,27 +329,36 @@ class HomeViewModel(
     ): List<TripDeparture> {
         lineDepartures?.let { return it }
         val now = Clock.System.now()
-        val fetched = try {
-            timetableProvider.getStopTimes(
-                StopTimesRequest(
-                    stopId = stop.id,
-                    numberOfEvents = LineDepartureLookupCount,
-                    time = now.toApiDateTime(),
-                ),
-            ).events
-                .asSequence()
-                .filterNot { it.cancelled }
-                .filter { it.serves(departure) }
-                .mapNotNull { event -> event.toTripDeparture(now) }
-                .distinctBy { it.tripId }
-                .sortedBy { it.time }
-                .take(LineDepartureCount)
-                .toList()
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            emptyList()
+        // The line may leave from a same-named stop that the board merged into this one.
+        val stopIds = departure.stopIds.ifEmpty { listOf(stop.id) }
+        val events = coroutineScope {
+            stopIds.map { stopId ->
+                async {
+                    try {
+                        timetableProvider.getStopTimes(
+                            StopTimesRequest(
+                                stopId = stopId,
+                                numberOfEvents = LineDepartureLookupCount,
+                                time = now.toApiDateTime(),
+                            ),
+                        ).events
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        emptyList()
+                    }
+                }
+            }.awaitAll().flatten()
         }
+        val fetched = events
+            .asSequence()
+            .filterNot { it.cancelled }
+            .filter { it.serves(departure) }
+            .mapNotNull { event -> event.toTripDeparture(now) }
+            .distinctBy { it.tripId }
+            .sortedBy { it.time }
+            .take(LineDepartureCount)
+            .toList()
         val tapped = TripDeparture(departure.tripId, departure.time, departure.realTime)
         val trips = (listOf(tapped) + fetched)
             .distinctBy { it.tripId }
