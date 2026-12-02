@@ -73,7 +73,10 @@ class NearbyStopTimesCache(
     internal fun retainedLockCount(): Int = locks.size
 
     private fun evict(keeping: Key) {
-        entries.keys.filter { it.minute != keeping.minute }.forEach { expired ->
+        // Only older minutes expire. A slow load for an earlier minute must not evict newer entries;
+        // its own result is dropped instead, since callers already have it.
+        val newest = entries.keys.maxOfOrNull { it.minute } ?: return
+        entries.keys.filter { it.minute < newest }.forEach { expired ->
             entries.remove(expired)
         }
         while (entries.size > maxEntries) {

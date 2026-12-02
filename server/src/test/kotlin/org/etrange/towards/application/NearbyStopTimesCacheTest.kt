@@ -167,6 +167,31 @@ class NearbyStopTimesCacheTest {
     }
 
     @Test
+    fun aSlowLoadForAnEarlierMinuteKeepsNewerEntries() = runBlocking {
+        val cache = NearbyStopTimesCache(maxEntries = 8)
+        val slowCell = Coordinate(50.0, 4.0).nearbyCell()
+        val freshCell = Coordinate(51.0, 4.0).nearbyCell()
+        val finishSlow = CompletableDeferred<Unit>()
+
+        val slow = async(start = CoroutineStart.UNDISPATCHED) {
+            cache.getOrLoad(slowCell, minute = 10) {
+                finishSlow.await()
+                sample
+            }
+        }
+        cache.getOrLoad(freshCell, minute = 11) { sample }
+        finishSlow.complete(Unit)
+        assertSame(sample, slow.await())
+
+        var freshLoads = 0
+        cache.getOrLoad(freshCell, minute = 11) { freshLoads += 1; sample }
+
+        assertEquals(0, freshLoads)
+        assertEquals(1, cache.retainedEntryCount())
+        assertEquals(0, cache.retainedLockCount())
+    }
+
+    @Test
     fun nearbyPointsShareACellAndItsCenterStaysInsideIt() {
         val here = Coordinate(50.8503, 4.3517)
         val tenMetersNorth = Coordinate(50.85039, 4.3517)
