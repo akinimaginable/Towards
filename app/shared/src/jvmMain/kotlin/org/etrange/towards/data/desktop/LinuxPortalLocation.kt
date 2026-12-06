@@ -95,9 +95,9 @@ internal class LinuxPortalLocation : DesktopLocation {
             permissionWaiter = waiter
         }
         try {
-            val created = locationPortal.CreateSession(PortalOptions.createSession(sessionToken))
+            val created = locationPortal.createSession(PortalOptions.createSession(sessionToken))
             synchronized(lock) { sessionPath = created.path }
-            locationPortal.Start(created, "", PortalOptions.start(token))
+            locationPortal.start(created, "", PortalOptions.start(token))
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
