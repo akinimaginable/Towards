@@ -9,8 +9,8 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import org.etrange.towards.ui.window.DesktopTitleBar
 import org.etrange.towards.ui.window.LocalDesktopTitleBar
-import org.maplibre.compose.desktop.ProvideMapPresentationHost
-import org.maplibre.compose.desktop.rememberAwtComposeMapPresentationHost
+import org.maplibre.compose.map.ProvideDesktopMapPresentationHost
+import org.maplibre.compose.map.rememberDesktopAwtMapPresentationHost
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
@@ -34,7 +34,7 @@ fun main() {
             } else {
                 DesktopTitleBar.None
             }
-            ProvideMapPresentationHost(host = rememberAwtComposeMapPresentationHost(window)) {
+            ProvideDesktopMapPresentationHost(host = rememberDesktopAwtMapPresentationHost(window)) {
                 CompositionLocalProvider(LocalDesktopTitleBar provides titleBar) {
                     App(graph)
                 }

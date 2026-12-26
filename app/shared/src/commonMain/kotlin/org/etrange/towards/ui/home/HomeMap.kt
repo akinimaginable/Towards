@@ -36,26 +36,25 @@ import org.etrange.towards.ui.parseHexColor
 import org.etrange.towards.ui.trip.isStreetMode
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraFit
-import org.maplibre.compose.camera.CameraMoveReason
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.expressions.dsl.asString
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.dsl.feature
-import org.maplibre.compose.expressions.dsl.format
-import org.maplibre.compose.expressions.dsl.span
-import org.maplibre.compose.expressions.dsl.textOffset
-import org.maplibre.compose.expressions.value.LineCap
-import org.maplibre.compose.expressions.value.LineJoin
-import org.maplibre.compose.expressions.value.SymbolAnchor
-import org.maplibre.compose.layers.CircleLayer
-import org.maplibre.compose.layers.LineLayer
-import org.maplibre.compose.layers.SymbolLayer
+import org.maplibre.compose.camera.DpPadding
+import org.maplibre.compose.expression.dsl.asString
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.dsl.feature
+import org.maplibre.compose.expression.dsl.format
+import org.maplibre.compose.expression.dsl.span
+import org.maplibre.compose.expression.dsl.textOffset
+import org.maplibre.compose.expression.value.LineCap
+import org.maplibre.compose.expression.value.LineJoin
+import org.maplibre.compose.expression.value.SymbolAnchor
+import org.maplibre.compose.layer.CircleLayer
+import org.maplibre.compose.layer.LineLayer
+import org.maplibre.compose.layer.SymbolLayer
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.overlay.LocalViewportInsets
-import org.maplibre.compose.util.DpPadding
-import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Feature
@@ -179,30 +178,33 @@ fun HomeMap(
                     LineLayer(
                         id = "route-leg-casing-$index",
                         source = source,
-                        color = const(casingColor),
-                        width = const(if (street) 6.dp else 8.dp),
-                        cap = const(LineCap.Round),
-                        join = const(LineJoin.Round),
-                    )
+                    ) {
+                        color = const(casingColor)
+                        width = const(if (street) 6.dp else 8.dp)
+                        cap = const(LineCap.Round)
+                        join = const(LineJoin.Round)
+                    }
                     if (street) {
                         LineLayer(
                             id = "route-leg-$index",
                             source = source,
-                            color = const(lineColor),
-                            width = const(3.dp),
-                            cap = const(LineCap.Round),
-                            join = const(LineJoin.Round),
-                            dasharray = const(listOf(1.2f, 1.6f)),
-                        )
+                        ) {
+                            color = const(lineColor)
+                            width = const(3.dp)
+                            cap = const(LineCap.Round)
+                            join = const(LineJoin.Round)
+                            dasharray = const(listOf(1.2f, 1.6f))
+                        }
                     } else {
                         LineLayer(
                             id = "route-leg-$index",
                             source = source,
-                            color = const(lineColor),
-                            width = const(5.dp),
-                            cap = const(LineCap.Round),
-                            join = const(LineJoin.Round),
-                        )
+                        ) {
+                            color = const(lineColor)
+                            width = const(5.dp)
+                            cap = const(LineCap.Round)
+                            join = const(LineJoin.Round)
+                        }
                     }
                 }
             }
@@ -236,56 +238,62 @@ fun HomeMap(
                 CircleLayer(
                     id = "line-preview-passed-stops",
                     source = passedStopsSource,
-                    color = const(passedColor),
-                    radius = const(3.5.dp),
-                )
+                ) {
+                    color = const(passedColor)
+                    radius = const(3.5.dp)
+                }
                 val upcomingSource = rememberGeoJsonSource(data = previewLayers.upcomingStops)
                 CircleLayer(
                     id = "line-preview-stops",
                     source = upcomingSource,
-                    color = const(Color.White),
-                    radius = const(5.dp),
-                    strokeColor = const(previewColor),
-                    strokeWidth = const(2.dp),
-                )
+                ) {
+                    color = const(Color.White)
+                    radius = const(5.dp)
+                    strokeColor = const(previewColor)
+                    strokeWidth = const(2.dp)
+                }
                 val terminusSource = rememberGeoJsonSource(data = previewLayers.terminusStops)
                 CircleLayer(
                     id = "line-preview-terminus",
                     source = terminusSource,
-                    color = const(previewColor),
-                    radius = const(6.dp),
-                    strokeColor = const(Color.White),
-                    strokeWidth = const(1.5.dp),
-                )
+                ) {
+                    color = const(previewColor)
+                    radius = const(6.dp)
+                    strokeColor = const(Color.White)
+                    strokeWidth = const(1.5.dp)
+                }
                 val stopSource = rememberGeoJsonSource(data = previewLayers.boarding)
                 CircleLayer(
                     id = "line-preview-stop-halo",
                     source = stopSource,
-                    color = const(previewColor.copy(alpha = 0.2f)),
-                    radius = const(14.dp),
-                )
+                ) {
+                    color = const(previewColor.copy(alpha = 0.2f))
+                    radius = const(14.dp)
+                }
                 CircleLayer(
                     id = "line-preview-stop",
                     source = stopSource,
-                    color = const(previewColor),
-                    radius = const(7.dp),
-                    strokeColor = const(Color.White),
-                    strokeWidth = const(2.dp),
-                )
+                ) {
+                    color = const(previewColor)
+                    radius = const(7.dp)
+                    strokeColor = const(Color.White)
+                    strokeWidth = const(2.dp)
+                }
                 val labelSource = rememberGeoJsonSource(data = previewLayers.labels)
                 SymbolLayer(
                     id = "line-preview-labels",
                     source = labelSource,
-                    minZoom = 14.5f,
-                    textField = format(span(feature["name"].asString())),
-                    textFont = const(listOf("Noto Sans Regular")),
-                    textSize = const(11.sp),
-                    textColor = const(if (darkTheme) Color.White else Color(0xFF1C1C1E)),
-                    textHaloColor = const(casingColor),
-                    textHaloWidth = const(1.5.dp),
-                    textAnchor = const(SymbolAnchor.Left),
-                    textOffset = textOffset(0.8f.em, 0f.em),
-                )
+                ) {
+                    minZoom = 14.5f
+                    textField = format(span(feature["name"].asString()))
+                    textFont = const(listOf("Noto Sans Regular"))
+                    textSize = const(11.sp)
+                    textColor = const(if (darkTheme) Color.White else Color(0xFF1C1C1E))
+                    textHaloColor = const(casingColor)
+                    textHaloWidth = const(1.5.dp)
+                    textAnchor = const(SymbolAnchor.Left)
+                    textOffset = textOffset(0.8f.em, 0f.em)
+                }
             }
         }
 
@@ -294,37 +302,39 @@ fun HomeMap(
             CircleLayer(
                 id = "trip-origin",
                 source = originSource,
-                color = const(originDotColor),
-                radius = const(7.dp),
-                strokeColor = const(Color.White),
-                strokeWidth = const(2.dp),
-            )
+            ) {
+                color = const(originDotColor)
+                radius = const(7.dp)
+                strokeColor = const(Color.White)
+                strokeWidth = const(2.dp)
+            }
         }
         if (destination != null) {
             val destinationSource = rememberGeoJsonSource(data = destinationData)
             CircleLayer(
                 id = "trip-destination",
                 source = destinationSource,
-                color = const(destinationDotColor),
-                radius = const(7.dp),
-                strokeColor = const(Color.White),
-                strokeWidth = const(2.dp),
-            )
+            ) {
+                color = const(destinationDotColor)
+                radius = const(7.dp)
+                strokeColor = const(Color.White)
+                strokeWidth = const(2.dp)
+            }
         }
     }
 
     LaunchedEffect(mapState) {
         var gestureActive = false
-        snapshotFlow { mapState.isCameraMoving to mapState.cameraMoveReason }
-            .collect { (moving, reason) ->
-                if (moving && reason == CameraMoveReason.Gesture) {
+        snapshotFlow { mapState.cameraMotion }
+            .collect { motion ->
+                if (motion.gestureInProgress) {
                     if (!gestureActive) {
                         gestureActive = true
                         onUserMovedCameraState.value()
                     }
                     return@collect
                 }
-                if (gestureActive && !moving) {
+                if (gestureActive && !motion.inProgress) {
                     gestureActive = false
                     val cameraCenter = mapState.cameraPosition.center
                     onMapCameraIdleState.value(
@@ -377,7 +387,7 @@ fun HomeMap(
             mapState.animateCameraToBounds(
                 boundingBox = bounds,
                 fit = CameraFit(
-                    fitPadding = DpPadding(
+                    margin = DpPadding(
                         left = 28.dp,
                         top = cameraTopPadding + 16.dp,
                         right = 28.dp,
@@ -504,19 +514,21 @@ private fun PreviewLine(
     LineLayer(
         id = "$id-casing",
         source = source,
-        color = const(casingColor),
-        width = const(casingWidth),
-        cap = const(LineCap.Round),
-        join = const(LineJoin.Round),
-    )
+    ) {
+        this.color = const(casingColor)
+        this.width = const(casingWidth)
+        cap = const(LineCap.Round)
+        join = const(LineJoin.Round)
+    }
     LineLayer(
         id = id,
         source = source,
-        color = const(color),
-        width = const(width),
-        cap = const(LineCap.Round),
-        join = const(LineJoin.Round),
-    )
+    ) {
+        this.color = const(color)
+        this.width = const(width)
+        cap = const(LineCap.Round)
+        join = const(LineJoin.Round)
+    }
 }
 
 private fun legPositions(leg: JourneyLeg): List<Position> {

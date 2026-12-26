@@ -1,12 +1,3 @@
-import java.io.File
-import org.gradle.api.DefaultTask
-import org.gradle.api.file.DirectoryProperty
-import org.gradle.api.file.RegularFileProperty
-import org.gradle.api.provider.Property
-import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.InputFile
-import org.gradle.api.tasks.OutputDirectory
-import org.gradle.api.tasks.TaskAction
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -34,7 +25,7 @@ kotlin {
     swiftPMDependencies {
         iosMinimumDeploymentTarget.set("15.5")
     }
-    
+
     jvm {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_25)
@@ -42,26 +33,32 @@ kotlin {
     }
 
     android {
-       namespace = "org.etrange.towards.app.shared"
-       compileSdk = libs.versions.android.compileSdk.get().toInt()
-       minSdk = libs.versions.android.minSdk.get().toInt()
-    
-       compilerOptions {
-           jvmTarget = JvmTarget.JVM_11
-       }
-       androidResources {
-           enable = true
-       }
-       withHostTest {
-           isIncludeAndroidResources = true
-       }
-       withDeviceTestBuilder {
-           sourceSetTreeName = "test"
-       }.configure {
-           instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-       }
+        namespace = "org.etrange.towards.app.shared"
+
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+        }
+
+        minSdk = libs.versions.android.minSdk.get().toInt()
+
+        compilerOptions {
+            jvmTarget = JvmTarget.JVM_11
+        }
+        androidResources {
+            enable = true
+        }
+        withHostTest {
+            isIncludeAndroidResources = true
+        }
+        withDeviceTestBuilder {
+            sourceSetTreeName = "test"
+        }.configure {
+            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        }
     }
-    
+
     sourceSets {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
@@ -69,7 +66,6 @@ kotlin {
             implementation(libs.androidx.core.ktx)
             implementation(libs.androidx.activity.compose)
             implementation(libs.ktor.mp.client.okhttp)
-            implementation(libs.maplibre.compose.runtime.opengl.android)
         }
         iosMain.dependencies {
             implementation(libs.ktor.mp.client.darwin)
@@ -133,11 +129,7 @@ private fun maplibreDesktopRuntime(): String {
         "aarch64", "arm64" -> "arm64"
         else -> arch
     }
-    val renderer = when (hostOs) {
-        "macos" -> "metal"
-        else -> "vulkan"
-    }
-    return "maplibre-compose-runtime-$renderer-$hostOs-$hostArch"
+    return "maplibre-compose-runtime-$hostOs-$hostArch"
 }
 
 private val locationHostOs = providers.systemProperty("os.name").map { os ->
@@ -232,11 +224,13 @@ abstract class CompileLocationShimTask : DefaultTask() {
                     output.resolve("TowardsLocation.app"),
                 )
             }
+
             "windows" -> compileWindows(
                 windowsSource.get().asFile,
                 output.resolve("towards-location.dll"),
                 hostArch.get(),
             )
+
             else -> error("The location shim is only compiled on macOS and Windows")
         }
     }
@@ -288,12 +282,18 @@ abstract class CompileLocationShimTask : DefaultTask() {
 
     private fun compileWindows(source: File, output: File, arch: String) {
         val vswhere = listOf(
-            File(System.getenv("ProgramFiles(x86)") ?: "", "Microsoft Visual Studio/Installer/vswhere.exe"),
-            File(System.getenv("ProgramFiles") ?: "", "Microsoft Visual Studio/Installer/vswhere.exe"),
+            File(
+                System.getenv("ProgramFiles(x86)") ?: "",
+                "Microsoft Visual Studio/Installer/vswhere.exe"
+            ),
+            File(
+                System.getenv("ProgramFiles") ?: "",
+                "Microsoft Visual Studio/Installer/vswhere.exe"
+            ),
         ).firstOrNull { it.isFile }
             ?: error(
                 "Visual Studio Build Tools are required to compile the Windows location shim " +
-                    "(vswhere.exe was not found).",
+                        "(vswhere.exe was not found).",
             )
         val cl = vswhereFind(vswhere, "VC/Tools/MSVC/**/bin/Hostx64/$arch/cl.exe")
             ?: vswhereFind(vswhere, "VC/Tools/MSVC/**/bin/Host$arch/$arch/cl.exe")
